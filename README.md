@@ -17,7 +17,7 @@ npx skills add ValorVie/ai-dev-skills --list
 npx skills add ValorVie/ai-dev-skills
 ```
 
-互動式清單會將 20 個 skills 收在 `Ai Dev Skills` group。`skills@1.5.22` 可從
+互動式清單會將 22 個 skills 收在 `Ai Dev Skills` group。`skills@1.5.22` 可從
 group 那一列整組選取；`skills@1.5.23` 以上另提供最上方的 `Select All`。展開
 group 後仍可個別選擇。
 
@@ -60,6 +60,8 @@ npx skills add ValorVie/ai-dev-skills --skill custom-skills-dev -a claude-code c
 - `eli5`
 - `first-principles`
 - `safe-run`
+- `think-deeper`
+- `think-max`
 - `wiki`
 
 ## 安裝邊界

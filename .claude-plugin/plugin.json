@@ -33,6 +33,8 @@
     "./skills/first-principles",
     "./skills/safe-run",
     "./skills/simplify",
+    "./skills/think-deeper",
+    "./skills/think-max",
     "./skills/wiki"
   ]
 }

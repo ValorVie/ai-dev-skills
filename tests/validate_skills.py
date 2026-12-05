@@ -18,6 +18,8 @@ ALLOWED_FRONTMATTER = {
     "allowed-tools",
     "compatibility",
     "description",
+    "disable-model-invocation",
+    "effort",
     "license",
     "metadata",
     "name",
