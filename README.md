@@ -89,8 +89,8 @@ validator 會檢查 canonical ID、目錄名稱、必要 frontmatter、plugin co
 
 ## 來源
 
-初始 snapshot 來自 `ValorVie/custom-skills` commit
-custom-skills 2026-08-25 的提交「add eli5 SKILL」，並在首次發布前完成公開邊界清理。
+初始 snapshot 來自 `ValorVie/custom-skills` 2026-08-25 的提交「add eli5 SKILL」，
+並在首次發布前完成公開邊界清理。
 
 ## License
 

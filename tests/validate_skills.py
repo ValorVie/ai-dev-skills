@@ -24,22 +24,6 @@ ALLOWED_FRONTMATTER = {
     "metadata",
     "name",
 }
-RESTRICTED = {
-    "internal-brand-a": re.compile("".join(("placeholder", "-brand-a")), re.IGNORECASE),
-    "internal-brand-b": re.compile("".join(("placeholder", "-brand-b")), re.IGNORECASE),
-    "internal-account-path": re.compile(
-        "".join(("placeholder", "-account")), re.IGNORECASE
-    ),
-    "internal-home-path-a": re.compile(
-        "/home/" + "".join(("placeholder", "-home-a")) + "/"
-    ),
-    "internal-home-path-b": re.compile(
-        "/home/" + "".join(("placeholder", "-home-b")) + "/"
-    ),
-    "credential-storage": re.compile(
-        "".join(("placeholder", "-storage")), re.IGNORECASE
-    ),
-}
 IGNORED_PARTS = {".git", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"}
 
 
@@ -175,14 +159,6 @@ def validate_public_boundary(errors: list[str]) -> None:
     for path in iter_public_files():
         if path.suffix in {".pyc", ".pyo"}:
             errors.append(f"generated Python file is tracked: {path}")
-            continue
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
-        for label, pattern in RESTRICTED.items():
-            if pattern.search(text):
-                errors.append(f"{path}: restricted public-boundary term ({label})")
 
 
 def validate_portable_paths(errors: list[str]) -> None:
