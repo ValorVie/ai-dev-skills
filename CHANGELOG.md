@@ -13,6 +13,7 @@
 - `first-principles` 升為 v0.3.1：description 的 17 個觸發片語改成一段情境說明；README 註明這是相對上游唯一的修改。
 - 移除 `work-log-claude`。工作日誌改由 ai-dev 專案範本提供的 `work-log-codex` 處理，Claude Code 與 Codex 共用同一套解析器；只讀 Claude Code 紀錄時用範本的 `.claude/skills/work-log-claude` 薄包裝。skill collection 更新為 19 個 skills。
 - `custom-skills-doc-writer` 新增 `references/headings-and-parentheses.md`，動筆前先讀：標題只標分類或階段、用短詞組，答案與提醒寫在標題下的第一句；括號只解釋前一個詞，不替整個標題或整句話貼標籤。審查清單原本要求把「像模板分類」的標題改成讀者問題，改成檢查標題有沒有被寫成整句。
+- `custom-skills-doc-writer` 新增〈對外正式文件〉用詞規則：要給組織以外的人看的文件，尤其是交給政府機關的，一句話描述的概念有通用名詞時改用名詞，欄名、表名與標題用名詞片語，不寫口語；名詞要查得到出處，換詞不改變事實與確定程度。原本的「普通用詞優先」改為適用內部文件與操作步驟。寫作小卡、標題與括號頁、審查清單同步加上，另加一個 eval。
 
 ## 0.1.2 - 2026-09-29
 
