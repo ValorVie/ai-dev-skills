@@ -91,17 +91,8 @@ def test_reader_returns_the_vendor_column_for_each_role(role, family):
     assert model.startswith(FAMILIES[family])
 
 
-@pytest.mark.parametrize("family", FAMILIES)
-@pytest.mark.parametrize("base", ["EXEC", "REVIEW", "INVESTIGATE"])
-def test_high_role_is_stronger_or_uses_another_model(base, family):
-    model, effort = read_role(base, family)
-    high_model, high_effort = read_role(f"{base}_HIGH", family)
-
-    assert high_model != model or EFFORTS.index(high_effort) > EFFORTS.index(effort)
-
-
-def test_by_role_mode_reads_every_role(tmp_path):
-    models = tmp_path / "models"
+def by_role_reader(directory: Path) -> Path:
+    models = directory / "models"
     shutil.copytree(MODELS, models)
     conf, count = re.subn(
         r"^(DISPATCH_MODE\s+)\S+",
@@ -111,12 +102,37 @@ def test_by_role_mode_reads_every_role(tmp_path):
     )
     assert count == 1
     (models / CONF.name).write_text(conf, encoding="utf-8")
+    return models / READER.name
+
+
+@pytest.mark.parametrize("mode", ["own-vendor", "by-role"])
+@pytest.mark.parametrize("family", FAMILIES)
+@pytest.mark.parametrize("base", ["EXEC", "REVIEW", "INVESTIGATE"])
+def test_high_role_is_stronger_or_uses_another_model(base, family, mode, tmp_path):
+    reader = READER if mode == "own-vendor" else by_role_reader(tmp_path)
+    model, effort = read_role(base, family, reader)
+    high_model, high_effort = read_role(f"{base}_HIGH", family, reader)
+
+    assert high_model != model or EFFORTS.index(high_effort) > EFFORTS.index(effort)
+
+
+def test_by_role_mode_reads_every_role(tmp_path):
+    reader = by_role_reader(tmp_path)
     rows = conf_rows("by-role")
 
     for role in ROLES:
         for family in FAMILIES:
-            answer = read_role(role, family, models / READER.name)
-            assert list(answer) == rows[role], (role, family)
+            assert list(read_role(role, family, reader)) == rows[role], (role, family)
+
+
+def test_reader_avoids_bash_4_syntax():
+    bash_4 = re.compile(
+        r"\b(?:declare|local|typeset)\s+-[a-zA-Z]*A"
+        r"|\b(?:mapfile|readarray)\b"
+        r"|\$\{[^}]*(?:,,|\^\^)[^}]*\}"
+    )
+
+    assert bash_4.findall(READER.read_text(encoding="utf-8")) == []
 
 
 def test_model_ids_appear_only_in_model_table():
@@ -141,13 +157,28 @@ def test_skill_links_profiles_and_prefers_the_project_table():
 
     section = markdown_section(skill, "模型表")
     assert "依序找，找到就停" in section
-    first, second = re.findall(r"^[12]\. .*$", section, re.MULTILINE)
-    assert "專案有 `docs/agents/models.conf`" in first
-    assert "<本 skill 目錄>/models/read-model-role.sh" in second
+    items = dict(re.findall(r"^(\d+)\. (.*)$", section, re.MULTILINE))
+    assert "專案有 `docs/agents/models.conf`" in items["1"]
+    assert "<本 skill 目錄>/models/read-model-role.sh" in items["2"]
 
     old_roles = re.findall(r"light_worker|standard_builder|reanalyst|expert", skill)
     assert old_roles == []
     assert "Beads" not in skill
+
+
+def test_production_changes_are_always_critical():
+    risk = markdown_section(SKILL.read_text(encoding="utf-8"), "派工")
+
+    assert "改正式環境或正式資料一律是 `critical`" in risk
+
+
+def test_codex_exec_review_command_is_read_only_and_does_not_wait():
+    profile = CODEX_PROFILE.read_text(encoding="utf-8")
+    commands = re.findall(r"^codex exec .*$", profile, re.MULTILINE)
+
+    assert len(commands) == 1
+    for part in ("--sandbox read-only", "--effort ", "</dev/null"):
+        assert part in commands[0], part
 
 
 def test_claude_code_reviewer_template_is_read_only():
