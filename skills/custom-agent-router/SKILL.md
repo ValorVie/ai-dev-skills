@@ -15,7 +15,7 @@ description: |
 1. 專案有 `docs/agents/models.conf`：`bash docs/agents/read-model-role.sh <角色> <claude|codex>`。這個專案有自己的派工規則，流程、審查輪數與批准照它的，本 skill 只用來選角色。
 2. 沒有：`bash <本 skill 目錄>/models/read-model-role.sh <角色> <claude|codex>`。
 
-第二個參數是主控自己是哪一家，輸出兩行是模型與強度。每次派工都重讀。讀取失敗就停止派工並回報是哪一張表、什麼錯誤。專案的表沒有 `LIGHT` 時用 `EXEC`；缺其他角色時停下回報。
+第二個參數是主控自己是哪一家，輸出兩行是模型與強度。每次派工都重讀。錯誤訊息是「沒有角色 LIGHT」時改讀 `EXEC`；其他讀取失敗都停止派工，回報是哪一張表、什麼錯誤。
 
 ## 角色
 
@@ -50,9 +50,9 @@ description: |
 | `low` | 局部、可回復、對錯馬上看得出來 | 主控核對 |
 | `material` | 跨檔案或元件，或改變使用者可見行為 | 主控整合驗證；跨模組、不確定性高或作者偏誤明顯時加 `REVIEW` |
 | `high` | 資安、發布、外部狀態或回復昂貴 | 先有計畫與批准，完成後 `REVIEW_HIGH` |
-| `critical` | 資料遺失、正式流量、不可逆或重大權限 | 停下取得該操作的明確批准，完成後 `REVIEW_HIGH` |
+| `critical` | 資料遺失、正式流量、不可逆或重大權限 | 執行前由 `REVIEW_HIGH` 審計畫與回復方式，再停下取得該操作的明確批准；完成後讀回結果 |
 
-批准只涵蓋指定的操作，不代表已經驗證。
+符合多列時取最高的一列。改正式環境或正式資料一律是 `critical`，只改一筆、能回復也一樣。批准只涵蓋指定的操作，不代表已經驗證。
 
 ### 3. shape
 
@@ -77,7 +77,7 @@ description: |
 
 ### 5. 紀錄
 
-派工、換角色或主控直接做高風險工作時，輸出一行。模型與強度寫環境實際回報的值：
+派工、換角色或主控直接做高風險工作時，輸出一行。模型與強度寫環境實際回報的值；只由主控核對時寫 `review=lead`：
 
 ```text
 mode=execute risk=material shape=single_worker role=EXEC review=REVIEW model=<實際模型> effort=<實際強度>
@@ -90,7 +90,7 @@ mode=execute risk=material shape=single_worker role=EXEC review=REVIEW model=<�
 - **原因確定**：`EXEC` 同一個原因第二次失敗，派 `EXEC_HIGH`。仍失敗，派 `INVESTIGATE_HIGH`。
 - **原因不確定**：原本的判斷被後續可核對的證據推翻，算一次，記下原判斷、反證與結果。換代理、換方法或穿插其他工作都接著算；測試失敗、命令錯誤、網路或權限不足本身不算。滿三次就停止同題實作，派 `INVESTIGATE_HIGH`。
 
-兩個高階角色每題各派一次。交付原目標、授權邊界、固定版本、歷次判斷與反證，前面代理的結論標成待驗。主控的模型和它們相同也照樣派，差別在全新 context。`INVESTIGATE_HIGH` 的方向由主控核對後採用；採用後仍失敗，交回使用者。
+兩個高階角色每題各派一次。交付原目標、授權邊界、固定版本、歷次判斷與反證，前面代理的結論標成待驗。主控的模型和它們相同也照樣派，差別在全新 context。`INVESTIGATE_HIGH` 的方向由主控核對，採用後重寫派工說明派 `EXEC`；仍失敗，交回使用者。
 
 ## 多個專案
 
@@ -102,5 +102,5 @@ mode=execute risk=material shape=single_worker role=EXEC review=REVIEW model=<�
 
 - 授權、範圍或驗收改變，或需要的批准還沒取得。
 - 模型或強度無法照表設定。
-- `high`、`critical` 的審查證明不了全新 context 與唯讀。
+- `REVIEW_HIGH` 或 `INVESTIGATE_HIGH` 證明不了全新 context 與唯讀。
 - 派工後出現重疊寫入或未預期的外部變更。

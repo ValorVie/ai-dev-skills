@@ -5,6 +5,8 @@
 - `custom-agent-router` 改版：
   - 角色改成 `LIGHT`、`EXEC`、`EXEC_HIGH`、`INVESTIGATE`、`INVESTIGATE_HIGH`、`REVIEW`、`REVIEW_HIGH`。`light_worker`、`standard_builder`、`reviewer` 依序對應 `LIGHT`、`EXEC`、`REVIEW`；`expert` 改名高階執行 `EXEC_HIGH`，`reanalyst` 改名高階調查 `INVESTIGATE_HIGH`。
   - 模型表改放 `models/models.conf`，用同目錄的 `read-model-role.sh` 讀。專案有 `docs/agents/models.conf` 時只讀專案那份。
+  - Claude 的 `EXEC` 強度由 `high` 改成 `low`，兩家的高階調查改成 `max`。
+  - `critical` 改成執行前先審計畫與回復方式；改正式環境或正式資料一律是 `critical`。
   - 失敗後換誰改成先問原因確不確定，並拿掉「主控和重新分析角色同模型就不派」。
   - 派工時直接指定模型與強度，移除兩份專案設定引導與 `profiles/bindings.md`，只保留唯讀審查角色的範本。已建立的專案角色檔不受影響，可自行刪除。
 - 新增 `think-deeper` 與 `think-max`，只在 Claude Code 有效：`think-deeper` 讓代理在兩類情況把當輪推理強度升到 xhigh（同一個問題第二次被看得到的檢查判定失敗；要定失敗代價高或事後驗不出來的做法之前），`think-max` 只有使用者能叫，當輪用 max。validator 的 frontmatter 允許清單加入 `effort` 與 `disable-model-invocation`；skill collection 更新為 22 個 skills。

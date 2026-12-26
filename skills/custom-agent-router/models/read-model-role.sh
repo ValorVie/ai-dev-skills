@@ -11,7 +11,7 @@
 # 格式：# 之後是註解，空白與 tab 分欄。第一個 [區塊] 之前只有一列 DISPATCH_MODE <by-role|own-vendor>；
 #       [by-role] 角色、模型、強度；[own-vendor] 角色、Claude 模型、強度、Codex 模型、強度；
 #       [shared] 角色、模型、強度；[analysis] key、路徑（這裡只檢查欄數）。角色清單就是檔案內容。
-# 相依 Bash 4。只讀檔，不 source、不寫入，無須回復。
+# 相依 Bash 3.2 以上。只讀檔，不 source、不寫入，無須回復。
 # 缺檔、格式不合（整份檢查完才回答）、沒有這個角色、參數不對：回傳 2，標準輸出空白，標準錯誤寫哪一列、什麼問題。
 set -euo pipefail
 die() { printf '%s\n' "$*" >&2; exit 2; }
@@ -28,8 +28,15 @@ esac
 config=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/models.conf
 [[ -f $config && -r $config ]] || die "角色設定無法讀取：$config"
 value_pattern='^[a-zA-Z0-9][a-zA-Z0-9._-]*$'
-number=0 mode='' section='' sections=' ' order=()
-declare -A rows=() lines=() # 鍵是「區塊/角色」
+number=0 mode='' section='' sections=' '
+keys=() rows=() lines=() # 同一個索引是同一列；keys 是「區塊/角色」，順序同檔案
+lookup() { # <區塊/角色>：found 設成它的索引，沒有就是空字串
+  local i
+  found=''
+  for ((i = 0; i < ${#keys[@]}; i++)); do
+    [[ ${keys[i]} != "$1" ]] || { found=$i; return 0; }
+  done
+}
 while IFS= read -r line || [[ -n $line ]]; do
   number=$((number + 1))
   line=${line%$'\r'}
@@ -65,42 +72,51 @@ while IFS= read -r line || [[ -n $line ]]; do
     [[ $value =~ $value_pattern ]] || die "${at}的值格式錯誤：$value"
   done
   entry=$section/$key
-  [[ -z ${lines[$entry]-} ]] || die "${at}的角色重複：$key"
+  lookup "$entry"
+  [[ -z $found ]] || die "${at}的角色重複：$key"
   if [[ $section == own-vendor ]]; then
     [[ ${fields[1]} == claude-* ]] || die "${at}的角色 $key 左欄不是 Claude 模型：${fields[1]}"
     [[ ${fields[3]} == gpt-* ]] || die "${at}的角色 $key 右欄不是 Codex 模型：${fields[3]}"
   fi
-  rows[$entry]=${fields[*]:1} lines[$entry]=$number
-  order+=("$entry")
+  keys+=("$entry") rows+=("${fields[*]:1}") lines+=("$number")
 done <"$config"
 [[ -n $mode ]] || die 'models.conf 沒有 DISPATCH_MODE'
 for section in by-role own-vendor shared analysis; do
   [[ $sections == *" $section "* ]] || die "models.conf 少了區塊 [$section]"
 done
 listed=''
-for entry in ${order[@]+"${order[@]}"}; do
-  section=${entry%%/*} name=${entry#*/} at="models.conf 第 ${lines[$entry]} 列的角色 $name"
+for ((i = 0; i < ${#keys[@]}; i++)); do
+  entry=${keys[i]}
+  section=${entry%%/*} name=${entry#*/} at="models.conf 第 ${lines[i]} 列的角色 $name"
   case $section in
-    by-role) [[ -n ${lines[own-vendor/$name]-} ]] || die "${at} 在 [by-role]，[own-vendor] 沒有" ;;
-    own-vendor) [[ -n ${lines[by-role/$name]-} ]] || die "${at} 在 [own-vendor]，[by-role] 沒有" ;;
-    shared) [[ -z ${lines[by-role/$name]-} && -z ${lines[own-vendor/$name]-} ]] || die "${at} 在 [shared]，也出現在另外兩塊" ;;
+    by-role) lookup "own-vendor/$name"; [[ -n $found ]] || die "${at} 在 [by-role]，[own-vendor] 沒有" ;;
+    own-vendor) lookup "by-role/$name"; [[ -n $found ]] || die "${at} 在 [own-vendor]，[by-role] 沒有" ;;
+    shared)
+      for other in by-role own-vendor; do
+        lookup "$other/$name"
+        [[ -z $found ]] || die "${at} 在 [shared]，也出現在另外兩塊"
+      done ;;
   esac
   [[ $section == own-vendor ]] || listed+=" $name"
 done
 prefix=claude-
 [[ $family != codex ]] || prefix=gpt-
-if [[ -n ${lines[shared/$role]-} ]]; then
-  read -r -a row <<<"${rows[shared/$role]}"
+lookup "shared/$role"
+shared=$found
+lookup "by-role/$role"
+if [[ -n $shared ]]; then
+  read -r -a row <<<"${rows[shared]}"
   [[ -z $vendor || ${row[0]} == "$prefix"* ]] ||
-    die "models.conf 第 ${lines[shared/$role]} 列的角色 $role 不是 $family 的模型：${row[0]}"
-elif [[ -n ${lines[by-role/$role]-} ]]; then
+    die "models.conf 第 ${lines[shared]} 列的角色 $role 不是 $family 的模型：${row[0]}"
+elif [[ -n $found ]]; then
   [[ -n $family ]] || die "角色 $role 要加 claude 或 codex"
-  read -r -a row <<<"${rows[by-role/$role]}"
+  read -r -a row <<<"${rows[found]}"
   if [[ $mode == own-vendor || (-n $vendor && ${row[0]} != "$prefix"*) ]]; then
-    read -r -a row <<<"${rows[own-vendor/$role]}"
+    lookup "own-vendor/$role"
+    read -r -a row <<<"${rows[found]}"
     [[ $family == claude ]] || row=("${row[@]:2}")
   fi
 else
-  die "models.conf 沒有角色 $role。有的角色：${listed# }"
+  die "models.conf 沒有角色 ${role}。有的角色：${listed# }"
 fi
 printf '%s\n' "${row[0]}" "${row[1]}"
