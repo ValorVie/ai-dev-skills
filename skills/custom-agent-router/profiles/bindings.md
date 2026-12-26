@@ -18,21 +18,21 @@ profile 與設定引導只使用角色代號與佔位符；換模型、調整 ef
 
 | 角色代號 | model | effort |
 |----------|-------|--------|
-| `light_worker` | `gpt-6-luna` | `max` |
-| `standard_builder` | `gpt-6-luna` | `max` |
-| `expert` | `gpt-6-astra` | `high` |
-| `reviewer` | `gpt-6.1-sol` | `xhigh` |
-| `reanalyst` | `gpt-6-astra` | `xhigh` |
+| `light_worker` | `gpt-6.3-astra` | `low` |
+| `standard_builder` | `gpt-6.3-astra` | `medium` |
+| `expert` | `gpt-6.3-astra` | `high` |
+| `reviewer` | `gpt-6.3-astra` | `high` |
+| `reanalyst` | `gpt-6.3-astra` | `xhigh` |
 
 ## claude-code
 
 | 角色代號 | model | effort |
 |----------|-------|--------|
-| `light_worker` | `claude-sonnet-5-5` | `high` |
-| `standard_builder` | `claude-opus-5-5` | `high` |
-| `expert` | `claude-fable-5-1` | `high` |
-| `reviewer` | `claude-opus-5-5` | `xhigh` |
-| `reanalyst` | `claude-fable-5-1` | `xhigh` |
+| `light_worker` | `claude-sonnet-5-6` | `medium` |
+| `standard_builder` | `claude-opus-5-6` | `high` |
+| `expert` | `claude-opus-5-6` | `Xhigh` |
+| `reviewer` | `claude-opus-5-6` | `high` |
+| `reanalyst` | `claude-opus-5-6` | `Xhigh` |
 
 ## 三次方向誤判的主模型條件
 
