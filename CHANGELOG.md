@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `custom-agent-router` 改版：
+  - 角色改成 `LIGHT`、`EXEC`、`EXEC_HIGH`、`INVESTIGATE`、`INVESTIGATE_HIGH`、`REVIEW`、`REVIEW_HIGH`。`light_worker`、`standard_builder`、`reviewer` 依序對應 `LIGHT`、`EXEC`、`REVIEW`；`expert` 改名高階執行 `EXEC_HIGH`，`reanalyst` 改名高階調查 `INVESTIGATE_HIGH`。
+  - 模型表改放 `models/models.conf`，用同目錄的 `read-model-role.sh` 讀。專案有 `docs/agents/models.conf` 時只讀專案那份。
+  - 失敗後換誰改成先問原因確不確定，並拿掉「主控和重新分析角色同模型就不派」。
+  - 派工時直接指定模型與強度，移除兩份專案設定引導與 `profiles/bindings.md`，只保留唯讀審查角色的範本。已建立的專案角色檔不受影響，可自行刪除。
 - 新增 `think-deeper` 與 `think-max`，只在 Claude Code 有效：`think-deeper` 讓代理在兩類情況把當輪推理強度升到 xhigh（同一個問題第二次被看得到的檢查判定失敗；要定失敗代價高或事後驗不出來的做法之前），`think-max` 只有使用者能叫，當輪用 max。validator 的 frontmatter 允許清單加入 `effort` 與 `disable-model-invocation`；skill collection 更新為 22 個 skills。
 - 新增 `beads-server-migration`，提供 Beads 伺服器模式切換與退回流程；skill collection 更新為 20 個 skills。
 - `custom-skills-doc-updater` 改寫成「範圍 → 變更類型與要看的文件 → 更新方式 → 完成檢查」：未指定範圍時直接分析最近 1 個 commit，不再跳出選單；移除逐步驟的中間報告範本，以及已不存在的 `sources/`、`.standards/`、`agents/claude/README.md`、`commands/claude/README.md` 路徑。
